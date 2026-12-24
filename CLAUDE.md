@@ -77,6 +77,7 @@ docker compose exec frontend npm run build   # tsc -b (vérification des types) 
   Base dédiée `fleet_api_test`, remise à zéro par Foundry ; le bootstrap refuse de tourner
   hors `APP_ENV=test` (protection de la base de dev). Base commune : `tests/Api/ApiTestCase.php`
   (`anonymousClient()`, `clientWithRoles()`, `clientFor()`), factories dans `tests/<Module>/Factory/`.
+- **Exécutions en parallèle** : `make test t=_qa` passe `TEST_TOKEN=_qa` et utilise la base `fleet_api_test_qa` (un suffixe différent par agent).
 - **Front** : Vitest + Testing Library (`src/**/*.test.tsx`, helper `src/test/render.tsx`) ;
   Playwright dans `frontend/e2e/`, exécuté par le service Docker `playwright` (profil `e2e`),
   car Chromium ne tourne pas dans l'image Alpine du front.
@@ -97,7 +98,8 @@ src/<Module>/
 ├── Exception/         # Exceptions métier, traduites en codes HTTP (exception_to_status)
 ├── Api/
 │   ├── Input/         # DTO d'entrée validés (contraintes Symfony)
-│   └── State/         # Un processor par ressource (écriture)
+│   ├── Resource/      # Exception : ressources non persistées (vues calculées), ex. CurrentUser
+│   └── State/         # Un processor par ressource (écriture) ; providers des Resource/
 └── Console/           # Commandes app:<module>:*
 tests/<Module>/{Functional,Unit}/
 ```
@@ -120,7 +122,12 @@ est le modèle de référence). Partagé : `src/Api/UriVariable.php`.
   `ROLE_PERMISSION_<RESSOURCE>_<ACTION>` (ex. `ROLE_PERMISSION_RACE_WRITE`) regroupées
   par rôle dans `role_hierarchy` (`config/packages/security.yaml`). Le code ne vérifie
   jamais un rôle, seulement des permissions. Un Voter seulement si la règle dépend de
-  l'objet (ex. propriétaire d'une flotte).
+  l'objet (ex. propriétaire d'une flotte). Seule exception : un endpoint qui ne renvoie
+  que les données de l'appelant (`/api/me`) utilise `is_granted('IS_AUTHENTICATED_FULLY')`.
+- **Ressource dédiée (`Api/Resource/`)** uniquement si l'entité ne peut pas porter
+  `#[ApiResource]` (vue calculée, ex. `CurrentUser` : utilisateur + permissions issues de
+  `role_hierarchy`). Classe `final readonly`, lue par un provider dans `Api/State/` ; ajouter
+  le chemin dans `api_platform.mapping.paths` (le dossier est exclu des services).
 - **Exceptions métier** déclarées dans `exception_to_status` (`config/packages/api_platform.yaml`).
 - Aucun changement de schéma sans migration Doctrine, relue avant d'être appliquée.
 - PHPStan niveau max et PHP-CS-Fixer doivent passer (`make qa`).

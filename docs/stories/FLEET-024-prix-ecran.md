@@ -44,9 +44,24 @@ Scénario : prix courant et historique
   Alors je vois « Prix courant : 4 700 000 Cr » (ou les valeurs du prix en vigueur) et 2 lignes d'historique
 
 Scénario : saisie d'un nouveau prix
-  Étant donné que je suis `ROLE_ADMIN`
+  Étant donné que je suis `ROLE_CATALOG_MANAGER`
   Quand je saisis Min 4 100 000, Moyen 4 800 000, Max 5 500 000 et clique sur « Enregistrer »
   Alors je vois « Prix enregistré. », le nouveau prix est courant et l'ancien a une date de fin
+
+Scénario : suppression du dernier prix
+  Étant donné que je suis `ROLE_CATALOG_MANAGER` sur une ware avec 2 prix
+  Alors seule la ligne du prix le plus récent affiche « Supprimer »
+  Quand je clique sur « Supprimer » et confirme
+  Alors je vois « Prix supprimé. », l'historique a 1 ligne et son « Au » vaut « en cours »
+
+Scénario : suppression annulée
+  Quand je clique sur « Supprimer » puis « Annuler »
+  Alors aucune requête n'est envoyée et l'historique est inchangé
+
+Scénario : date refusée par l'API
+  Étant donné un dernier prix à partir du 01/06/2026 00:00
+  Quand je saisis un nouveau prix « À partir du » 01/03/2026 00:00 et clique sur « Enregistrer »
+  Alors je vois « La date de début doit être postérieure à celle du dernier prix. » sous « À partir du »
 
 Scénario : validation
   Quand je saisis Min 5 000, Moyen 4 000, Max 6 000
@@ -54,14 +69,15 @@ Scénario : validation
 
 Scénario : lecture seule
   Étant donné que je suis `ROLE_USER`
-  Alors la section « Prix » est visible sans bouton « Nouveau prix »
+  Alors la section « Prix » est visible sans bouton « Nouveau prix » ni « Supprimer »
+
+Scénario : pas de section Prix sur un matériau (à vérifier dès que FLEET-021 est livrée)
+  Quand j'ouvre la page de détail d'un matériau
+  Alors aucune section « Prix » n'est affichée
 
 Scénario : sans prix
   Étant donné une ware sans prix
   Alors je vois « Aucun prix en vigueur. » et « Aucun prix enregistré. »
-
-## Questions ouvertes
-Dépend des questions n° 1 et n° 11 (via FLEET-023).
 
 ## Contrat d'API
 Celui de FLEET-023.
@@ -69,3 +85,4 @@ Celui de FLEET-023.
 ## Hors périmètre
 - Graphique d'évolution des prix.
 - Saisie de prix en masse.
+- Modification d'un prix (interdite, SPEC §1.11) ; prix par faction.

@@ -250,7 +250,8 @@ src/Catalog/
 ├── Exception/       Exceptions métier (ShipModelNotFound, PriceOverlap…)
 ├── Api/
 │   ├── Input/       DTO d'entrée validés (CreateShipModelInput…)
-│   └── State/       Un Processor par ressource (écriture)
+│   ├── Resource/    Exception : vues calculées non persistées (ex. User/CurrentUser)
+│   └── State/       Un Processor par ressource (écriture), providers des Resource/
 └── Console/         Commandes app:catalog:* si besoin
 ```
 
@@ -260,7 +261,8 @@ Règles :
   Doctrine d'API Platform (pagination, tri, filtres). Seuls les champs du groupe
   `<ressource>:read` (ex. `ship_model:read`) sont sérialisés : jamais de donnée
   sensible. Pas de classe `Api/Resource` ni de provider maison, sauf besoin
-  particulier (ex. prix courant calculé).
+  particulier : une vue calculée que l'entité ne peut pas porter (ex.
+  `CurrentUser` pour `/api/me`, ou un prix courant calculé).
 - **Entités riches** : propriétés privées, constructeurs nommés
   (`ShipModel::create(...)`) et méthodes métier (`addSlot()`,
   `changePrice()`…) qui protègent les règles du domaine, plutôt que des setters.

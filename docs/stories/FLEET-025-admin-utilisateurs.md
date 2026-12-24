@@ -1,6 +1,6 @@
 # FLEET-025 — Administration des utilisateurs et de leurs rôles
 
-Statut : brouillon
+Statut : prête
 Priorité : basse
 Périmètre : back + front
 
@@ -22,9 +22,12 @@ API :
 - Inchangé : un utilisateur peut lire son propre détail ; l'inscription reste publique ;
   `ROLE_USER` ne peut pas être retiré ; seuls les vrais rôles (énumération `Role`) peuvent être
   attribués, jamais une permission (`ROLE_PERMISSION_*` refusé, 422).
-- **À trancher (question n° 13)** : un administrateur peut-il se retirer son propre rôle
-  `ROLE_ADMIN` (risque de ne plus avoir aucun administrateur) ?
-- La liste des rôles attribuables est fournie par l'API (elle évoluera avec FLEET-026) : le front ne
+- **Un administrateur ne peut pas se retirer son propre rôle `ROLE_ADMIN`** (décision SPEC §4,
+  ex-question n° 13) : refus 422, message « Vous ne pouvez pas retirer votre propre rôle
+  administrateur. ». Il peut en revanche retirer `ROLE_ADMIN` à un autre administrateur, et se
+  retirer ses autres rôles.
+- La liste des rôles attribuables est fournie par l'API (`ROLE_USER`, `ROLE_PILOT`,
+  `ROLE_FLEET_COMMANDER`, `ROLE_CATALOG_MANAGER` créé par FLEET-026, `ROLE_ADMIN`) : le front ne
   la code pas en dur.
 
 Écran — `/utilisateurs`, section « Administration » du menu :
@@ -34,11 +37,12 @@ API :
   liste déroulante des rôles non attribués + « Attribuer ». Notifications « Rôle attribué. »,
   « Rôle retiré. ». Confirmation « Retirer le rôle <rôle> à <email> ? ».
 - Rôles affichés avec un libellé français (Utilisateur, Pilote, Commandant de flotte,
-  Administrateur) et leur code.
+  Gestionnaire du référentiel, Administrateur) et leur code.
+- Sur son propre compte, un administrateur ne voit pas « Retirer » à côté de `ROLE_ADMIN`.
 
 ## Permissions
-- `ROLE_PERMISSION_USER_READ` → `ROLE_ADMIN`
-- `ROLE_PERMISSION_USER_ROLE_WRITE` → `ROLE_ADMIN`
+- `ROLE_PERMISSION_USER_READ` → `ROLE_ADMIN` uniquement (pas `ROLE_CATALOG_MANAGER`)
+- `ROLE_PERMISSION_USER_ROLE_WRITE` → `ROLE_ADMIN` uniquement (pas `ROLE_CATALOG_MANAGER`)
 
 ## Critères d'acceptation
 Scénario : droits
@@ -49,6 +53,9 @@ Scénario : droits
   | détail de son propre compte          | ROLE_USER   | 200     |
   | détail d'un autre compte             | ROLE_USER   | 403     |
   | attribution / retrait d'un rôle      | ROLE_USER   | 403     |
+  | liste des utilisateurs               | ROLE_CATALOG_MANAGER | 403 |
+  | attribution / retrait d'un rôle      | ROLE_CATALOG_MANAGER | 403 |
+  | attribution / retrait d'un rôle      | ROLE_ADMIN  | 200     |
 
 Scénario : plus aucune vérification de rôle dans le code
   Quand on recherche `is_granted('ROLE_ADMIN')` dans `src/`
@@ -67,6 +74,22 @@ Scénario : ROLE_USER non retirable
   Quand un `ROLE_ADMIN` retire `ROLE_USER` à un utilisateur
   Alors la réponse est 422 et l'écran n'affiche jamais « Retirer » pour ce rôle
 
+Scénario : retrait de son propre rôle administrateur
+  Étant donné l'administrateur `admin@example.com`
+  Quand il se retire `ROLE_ADMIN`
+  Alors la réponse est 422 « Vous ne pouvez pas retirer votre propre rôle administrateur. »
+  Et il a toujours `ROLE_ADMIN`
+  Et sur `/utilisateurs/{son id}`, aucun bouton « Retirer » n'est affiché à côté de « Administrateur »
+
+Scénario : retrait du rôle administrateur d'un autre
+  Étant donné les administrateurs `admin@example.com` et `admin2@example.com`
+  Quand `admin@example.com` retire `ROLE_ADMIN` à `admin2@example.com`
+  Alors la réponse est 200 et `admin2@example.com` n'a plus `ROLE_ADMIN`
+
+Scénario : attribution du rôle gestionnaire du référentiel
+  Quand un `ROLE_ADMIN` attribue « Gestionnaire du référentiel » à `pilote@example.com` depuis l'écran
+  Alors je vois « Rôle attribué. » et « Gestionnaire du référentiel » dans ses rôles
+
 Scénario : écran
   Étant donné que je suis `ROLE_ADMIN`
   Quand j'ouvre `/utilisateurs`, puis le détail de `pilote@example.com`, et attribue « Pilote »
@@ -76,10 +99,6 @@ Scénario : menu
   Étant donné que je suis `ROLE_USER`
   Alors l'entrée « Utilisateurs » et la section « Administration » sont absentes du menu
   Et `/utilisateurs` affiche « Accès refusé »
-
-## Questions ouvertes
-- Question n° 13 : protection contre le retrait de son propre rôle administrateur.
-Bloque le passage en « prête ».
 
 ## Contrat d'API
 (rempli par dev-back)

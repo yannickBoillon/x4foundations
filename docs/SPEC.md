@@ -370,6 +370,7 @@ pour les prix et recettes, fichiers *macro* pour les vaisseaux et équipements).
 | Suppression d'un élément référencé (ex-Q12) | Refus 409 avec message ; les données qui composent l'élément disparaissent avec lui (§1.13) |
 | Retrait de son propre `ROLE_ADMIN` (ex-Q13) | Refusé (422) (§4)                                      |
 | Rôle et taille d'un vaisseau (ex-Q14) | Aucun contrôle de cohérence (§1.4)               |
+| Erreurs client (recettes FLEET-001 et FLEET-003) | Jamais de 500 sur une entrée client ; 400 si le corps est illisible ; 422 avec `violations` pour une donnée invalide, y compris un mauvais type ; champs inconnus ou en lecture seule ignorés ; noms normalisés avant validation ; comportements standard de Symfony, API Platform et Lexik acceptés (§9, FLEET-027) |
 
 ## 8. Questions ouvertes
 
@@ -392,3 +393,24 @@ d'origine conservée) :
   Toute correction donnera lieu à une story d'évolution. *Bloque* : rien.
 - **Q16. Prix des matériaux** (plus tard) : faut-il historiser un prix pour les matériaux,
   comme le fait `wares.xml` ? *Bloque* : rien (matériaux exclus de FLEET-023 pour l'instant).
+
+## 9. Erreurs client (règle transverse à toutes les ressources)
+
+Décidée le 2026-12-24 après les recettes FLEET-001 et FLEET-003. Elle est mise en place par
+FLEET-027, et toute story d'API l'applique sans la redéfinir.
+
+- **Jamais de 500 sur une entrée client** : une requête incorrecte reçoit toujours un 4xx.
+- **400** : corps illisible (JSON invalide, ou corps vide alors que l'opération en attend un).
+- **422 avec `violations[].propertyPath`** : donnée lisible mais invalide (absente, `null`, vide,
+  faite d'espaces, trop longue, mauvais format, **mauvais type JSON**, valeur hors liste). Une
+  erreur de saisie sur un champ ne renvoie jamais 400. Une règle métier qui ne porte pas sur un
+  champ précis renvoie 422 avec le message dans `detail`.
+- Inchangés : 401 et 403 (contrôlés avant le corps), 404 (identifiant inconnu ou mal formé),
+  409 (code déjà utilisé, élément référencé).
+- **Champs inconnus ou en lecture seule** (`id`, `code` en modification) : ignorés sans erreur,
+  quel que soit le format JSON.
+- **Noms** : les espaces de bord sont retirés avant les contrôles. Un nom fait d'espaces équivaut
+  à un nom vide, et la longueur maximale porte sur la valeur sans ces espaces.
+- **Comportements standard acceptés tels quels** : 415 (type de contenu), 406 (`Accept`), 405
+  avant 401 pour une méthode non prévue, `HEAD` traité comme `GET`, `OPTIONS` → 405. Pour 401,
+  seul le code compte, pas le message : tout 401 vaut fin de session côté front.
