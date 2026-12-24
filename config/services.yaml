@@ -20,10 +20,19 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
-            # Entités, exceptions et DTO d'entrée : ce ne sont pas des services
+            # Entités, exceptions, DTO d'entrée et ressources API non persistées : ce ne sont pas des services
             - '../src/*/Entity/'
             - '../src/*/Exception/'
             - '../src/*/Api/Input/'
+            - '../src/*/Api/Resource/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Pas de Monolog : le logger par défaut écrirait sur la sortie des tests les erreurs
+        # attendues (401, 403, 404…). On les envoie dans var/log/test.log, à partir du niveau warning.
+        logger:
+            class: Symfony\Component\HttpKernel\Log\Logger
+            arguments: ['warning', '%kernel.logs_dir%/test.log']

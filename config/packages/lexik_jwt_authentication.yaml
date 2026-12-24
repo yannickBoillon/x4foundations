@@ -9,3 +9,13 @@ lexik_jwt_authentication:
         check_path: /api/auth
         username_path: email
         password_path: password
+
+# Tests : signature HMAC avec un secret fixe (.env.test), pour ne dépendre d'aucune clé
+# générée sur le poste (config/jwt/*.pem n'est pas versionné).
+when@test:
+    lexik_jwt_authentication:
+        secret_key: '%env(JWT_TEST_SECRET)%'
+        public_key: null
+        pass_phrase: ''
+        encoder:
+            signature_algorithm: HS256
