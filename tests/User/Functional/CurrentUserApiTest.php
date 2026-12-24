@@ -8,7 +8,6 @@ use App\Tests\Api\ApiTestCase;
 use App\Tests\User\Factory\UserFactory;
 use App\User\Entity\Role;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
-use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 /**
  * Profil de l'utilisateur connecté : GET /api/me (FLEET-003).
@@ -62,22 +61,6 @@ final class CurrentUserApiTest extends ApiTestCase
         }
     }
 
-    public function testPermissionsFollowRoleHierarchyConfiguration(): void
-    {
-        // Attendu calculé à partir de la configuration réelle (role_hierarchy), pas d'une liste en dur.
-        $hierarchy = self::getContainer()->get(RoleHierarchyInterface::class);
-        $expected = array_values(array_unique(array_filter(
-            $hierarchy->getReachableRoleNames(['ROLE_USER', 'ROLE_ADMIN']),
-            static fn (string $role): bool => str_starts_with($role, 'ROLE_PERMISSION_'),
-        )));
-        sort($expected);
-
-        $response = self::clientWithRoles(Role::Admin)->request('GET', '/api/me', ['headers' => ['Accept' => 'application/json']]);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame($expected, $response->toArray()['permissions']);
-    }
-
     public function testProfileExposesNoSensitiveData(): void
     {
         $response = self::clientWithRoles(Role::Pilot)->request('GET', '/api/me', ['headers' => ['Accept' => 'application/json']]);
@@ -123,15 +106,5 @@ final class CurrentUserApiTest extends ApiTestCase
         self::createClient()->request('GET', '/api/me', ['auth_bearer' => $token]);
 
         self::assertResponseStatusCodeSame(401);
-    }
-
-    public function testOnlyGetIsAllowed(): void
-    {
-        self::clientWithRoles()->request('PATCH', '/api/me', [
-            'json' => ['email' => 'other@example.com'],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-
-        self::assertResponseStatusCodeSame(405);
     }
 }

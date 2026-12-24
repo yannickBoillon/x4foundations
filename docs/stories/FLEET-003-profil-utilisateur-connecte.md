@@ -1,6 +1,6 @@
 # FLEET-003 — Profil et permissions de l'utilisateur connecté
 
-Statut : en cours
+Statut : terminée
 Priorité : haute
 Périmètre : back
 
@@ -60,7 +60,55 @@ Scénario : pas de donnée sensible
   Alors la réponse ne contient aucun champ `password`, `passwordHash` ni équivalent
 
 ## Contrat d'API
-(rempli par dev-back)
+
+### `GET /api/me` : profil de l'utilisateur connecté
+
+- **Rôles autorisés** : tout utilisateur connecté (jeton JWT valide), sans permission dédiée.
+  Règle API Platform : `is_granted('IS_AUTHENTICATED_FULLY')`.
+- **En-têtes** : `Authorization: Bearer <JWT>` (obtenu par `POST /api/auth`).
+  `Accept: application/json` pour un JSON brut, `application/ld+json` (défaut) pour du JSON-LD.
+- **Entrée** : aucune (pas de paramètre, pas de corps).
+
+Réponse `200` avec `Accept: application/json` :
+
+```json
+{
+  "id": "01a2a882-36fe-78d6-9ea6-09a01e0014b6",
+  "email": "admin@fleet.test",
+  "roles": ["ROLE_USER", "ROLE_ADMIN"],
+  "permissions": ["ROLE_PERMISSION_RACE_READ", "ROLE_PERMISSION_RACE_WRITE"]
+}
+```
+
+Réponse `200` en JSON-LD (défaut) : mêmes champs, précédés de
+`"@context": "/api/contexts/CurrentUser"`, `"@id": "/api/me"`, `"@type": "CurrentUser"`.
+
+| Champ | Type | Description |
+|---|---|---|
+| `id` | string (UUID v7) | identifiant de l'utilisateur (le même que dans `/api/users/{id}`) |
+| `email` | string | email, en minuscules |
+| `roles` | string[] | rôles **attribués**, `ROLE_USER` toujours présent et en premier, puis les rôles dans l'ordre d'attribution (les rôles hérités par la hiérarchie n'y figurent pas) |
+| `permissions` | string[] | permissions effectives `ROLE_PERMISSION_*`, calculées depuis `role_hierarchy`, triées par ordre alphabétique, sans doublon ; peut être vide |
+
+Aucun autre champ (jamais de mot de passe ni de hash).
+
+Type TypeScript conseillé pour le front :
+
+```ts
+type CurrentUser = { id: string; email: string; roles: string[]; permissions: string[] };
+```
+
+Erreurs (corps JSON de Lexik, `{"code": 401, "message": "..."}`) :
+
+| Code | Cas | `message` |
+|---|---|---|
+| 401 | pas d'en-tête `Authorization` | `JWT Token not found` |
+| 401 | jeton falsifié ou mal formé | `Invalid JWT Token` |
+| 401 | jeton expiré (validité 1 h) | `Expired JWT Token` |
+| 405 | autre méthode que `GET` | — |
+
+Le profil reflète l'état en base à chaque appel : un rôle attribué ou retiré est visible au
+prochain `GET /api/me`, sans nouveau jeton.
 
 ## Hors périmètre
 - Modification du profil (email, mot de passe).
