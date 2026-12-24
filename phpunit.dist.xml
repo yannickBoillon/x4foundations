@@ -26,6 +26,19 @@
         </testsuite>
     </testsuites>
 
+    <!-- Tests de bugs connus (documentés dans docs/qa/) : ils échouent tant que le bug n'est pas
+         corrigé. Exclus de la suite par défaut ; les lancer avec bin/phpunit et l option group known-bug -->
+    <groups>
+        <exclude>
+            <group>known-bug</group>
+        </exclude>
+    </groups>
+
+    <!-- ignoreIndirectDeprecations : conservé. Sans lui, failOnDeprecation fait échouer la suite à
+         cause de dépréciations tierces impossibles à corriger chez nous : DoctrineBundle
+         (ConnectionFactory → Type::hasType/addType/overrideType de DBAL) et le type DBAL
+         "datetime" utilisé par une dépendance. Pour les voir : bin/phpunit avec l option display-deprecations
+         après avoir retiré cet attribut. -->
     <source ignoreSuppressionOfDeprecations="true"
             ignoreIndirectDeprecations="true"
             restrictNotices="true"

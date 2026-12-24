@@ -32,7 +32,7 @@ services:
 when@test:
     services:
         # Pas de Monolog : le logger par défaut écrirait sur la sortie des tests les erreurs
-        # attendues (401, 403, 404…). On les envoie dans var/log/test.log.
+        # attendues (401, 403, 404…). On les envoie dans var/log/test.log, à partir du niveau warning.
         logger:
             class: Symfony\Component\HttpKernel\Log\Logger
-            arguments: ['info', '%kernel.logs_dir%/test.log']
+            arguments: ['warning', '%kernel.logs_dir%/test.log']

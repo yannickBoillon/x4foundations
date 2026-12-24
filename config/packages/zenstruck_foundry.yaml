@@ -1,6 +1,10 @@
-when@dev: &dev
-    # See full configuration: https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#full-default-bundle-configuration
+# Foundry n'est actif qu'en test (config/bundles.php) : la remise à zéro de la base ne peut
+# jamais viser la base de développement.
+# See full configuration: https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#full-default-bundle-configuration
+when@test:
     zenstruck_foundry:
+        # Valeur imposée par Foundry 3 (objets paresseux natifs de PHP 8.4) ; la laisser vide est déprécié.
+        enable_auto_refresh_with_lazy_objects: true
         persistence:
             # Flush only once per call of `PersistentObjectFactory::create()`
             flush_once: true
@@ -10,8 +14,6 @@ when@dev: &dev
                 # celui qu'on déploie). Ne touche que la base de l'environnement courant.
                 mode: migrate
 
-when@test:
-    <<: *dev
     # Fabriques déclarées en services : elles peuvent recevoir des dépendances (hasher…)
     services:
         _defaults:

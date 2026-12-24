@@ -22,4 +22,3 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
-/bin/.phpunit.result.cache

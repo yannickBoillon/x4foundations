@@ -165,6 +165,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->passwordHash;
     }
 
+    /**
+     * Rien à effacer : aucune donnée sensible en clair n'est gardée sur l'entité.
+     * #[\Deprecated] signale à Symfony 7.3+ que la méthode est vide (elle disparaît en Symfony 8).
+     */
+    #[\Deprecated]
     public function eraseCredentials(): void
     {
     }

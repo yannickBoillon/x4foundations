@@ -51,8 +51,8 @@ cs-fix: ## Corrige le style (PHP-CS-Fixer)
 
 qa: phpstan cs ## PHPStan + vérification du style
 
-test: ## Lance les tests PHPUnit (base dédiée fleet_api_test ; ex: make test c="tests/Catalog")
-	$(PHP) bin/phpunit $(c)
+test: ## Lance les tests PHPUnit (base fleet_api_test ; ex: make test c="tests/Catalog", t=_qa → base fleet_api_test_qa)
+	$(DC) exec $(if $(t),-e TEST_TOKEN=$(t)) php bin/phpunit $(c)
 
 test-front: ## Tests de composants du front (Vitest)
 	$(DC) exec frontend npx vitest run

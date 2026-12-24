@@ -1,6 +1,6 @@
 # FLEET-001 — Outillage de tests back et recette de l'API Races
 
-Statut : en recette
+Statut : terminée
 Priorité : haute
 Périmètre : back
 
@@ -90,7 +90,7 @@ Outillage installé (`require-dev`) : `phpunit/phpunit` 13, `symfony/phpunit-bri
 - **Base de test** : `fleet_api_test`, dans le même serveur PostgreSQL (`DATABASE_URL` suffixé
   `_test` par `doctrine.yaml`, `when@test`). Foundry la crée si besoin et la remet à zéro par les
   **migrations** (`zenstruck_foundry.yaml`, `mode: migrate`) ; chaque test part d'une base vide
-  (trait `ResetDatabase`).
+  (attribut `#[ResetDatabase]`).
 - **Protection de la base de dev** : le conteneur `php` exporte `APP_ENV=dev`. `phpunit.dist.xml`
   force `APP_ENV=test` dans `$_SERVER` **et** `$_ENV`, et `tests/bootstrap.php` arrête la suite si
   l'environnement n'est pas `test`.
@@ -99,8 +99,8 @@ Outillage installé (`require-dev`) : `phpunit/phpunit` 13, `symfony/phpunit-bri
 - **Messenger en test** : transport `async` en mémoire (`in-memory://`), rien n'est envoyé à RabbitMQ.
 - **Logs en test** : `var/log/test.log` (pas de Monolog ; sinon les 401/403/404 attendus
   s'affichent dans la sortie de PHPUnit).
-- **Écrire un test fonctionnel** : étendre `App\Tests\Api\ApiTestCase` (traits `Factories` et
-  `ResetDatabase` inclus), puis `self::anonymousClient()`, `self::clientWithRoles(Role::Admin)` ou
+- **Écrire un test fonctionnel** : étendre `App\Tests\Api\ApiTestCase` (attribut Foundry
+  `#[ResetDatabase]` inclus ; les fabriques sont démarrées par l'extension PHPUnit de Foundry), puis `self::anonymousClient()`, `self::clientWithRoles(Role::Admin)` ou
   `self::clientFor($user)` (vrai jeton JWT dans `Authorization: Bearer`).
 - **Fabriques** : `tests/<Module>/Factory/`, déclarées en services en test (injection possible).
   `RaceFactory::createOne(['code' => 'argon', 'name' => 'Argon'])`,
@@ -113,6 +113,32 @@ Points pour le PO :
   aussi les métadonnées `@context`, `@id`, `@type`. Le test vérifie qu'il n'y a aucun autre champ
   métier, et qu'en `Accept: application/json` la réponse est exactement `{id, code, name}`.
 - Aucun écart constaté avec le tableau : aucune modification de l'API Races.
+
+## Suites de revue
+Remarques du reviewer (aucun Bloquant) et BUG-1 de la recette (`docs/qa/FLEET-001.md`), traitées par dev-back :
+
+- **BUG-1, protection de la base de dev (défense en profondeur)** :
+  - Foundry n'est chargé qu'en `test` (`config/bundles.php`, `zenstruck_foundry.yaml` sous `when@test` seulement) :
+    en `dev`, aucune remise à zéro de base n'est possible.
+  - `tests/Api/ApiTestCase.php` : traits `Factories`/`ResetDatabase` (dépréciés avec l'extension) remplacés par
+    l'attribut `#[Zenstruck\Foundry\Attribute\ResetDatabase]`. Garde-fou dans `createKernel()` (environnement
+    `test` obligatoire) et `bootKernel()` (base dont le nom finit par `_test` + `TEST_TOKEN`). Foundry démarre le
+    kernel par `bootKernel()` avant toute remise à zéro : le garde-fou passe en premier.
+  - Vérifié sur une base jetable `fleet_api_scratch` (copie de `fleet_api`, supprimée ensuite) avec le
+    contournement de QA (`--no-configuration`, `KERNEL_CLASS`, `DEFAULT_URI`), avec et sans l'extension Foundry :
+    `LogicException ... environnement "test" (reçu : "dev")`, base jetable intacte (1 race `argon`, 5 utilisateurs).
+    `fleet_api` : 1 race, 5 utilisateurs avant et après.
+- `phpunit.dist.xml` : `ignoreIndirectDeprecations="true"` **conservé** (voir le commentaire dans le fichier) :
+  sans lui, `failOnDeprecation` casse la suite sur des dépréciations tierces (DoctrineBundle `ConnectionFactory`
+  → `Type::hasType/addType/overrideType` de DBAL, type DBAL `datetime` d'une dépendance). Les deux dépréciations
+  de notre côté ont été corrigées : `User::eraseCredentials()` marquée `#[\Deprecated]` (Symfony 7.3),
+  option Foundry `enable_auto_refresh_with_lazy_objects: true` (valeur de Foundry 3).
+- `composer.json` : `"php": ">=8.4"` (hash de `composer.lock` mis à jour, `composer validate` OK).
+- Exécutions en parallèle : `make test t=_qa` → `TEST_TOKEN=_qa`, base `fleet_api_test_qa` (doctrine.yaml :
+  `dbname_suffix: '_test%env(default::TEST_TOKEN)%'`).
+- Messenger en test : transport `failed` aussi en `in-memory://`. Logger de test au niveau `warning`.
+- `RaceApiTest::testAdminRenamesRace` : assertion redondante retirée. `/bin/.phpunit.result.cache` retiré du
+  `.gitignore` (fichier supprimé). Docblock « un client par test » dans `ApiTestCase`.
 
 ## Hors périmètre
 - Outillage de tests front (FLEET-002).

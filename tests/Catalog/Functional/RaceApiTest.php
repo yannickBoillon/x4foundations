@@ -136,7 +136,6 @@ final class RaceApiTest extends ApiTestCase
             'headers' => ['Content-Type' => 'application/merge-patch+json'],
         ]);
 
-        self::assertResponseIsSuccessful();
         self::assertResponseStatusCodeSame(200);
         $data = $response->toArray();
         self::assertSame('Argoniens', $data['name']);
