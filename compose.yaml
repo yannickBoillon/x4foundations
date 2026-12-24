@@ -55,6 +55,26 @@ services:
       - ./frontend:/app
     restart: unless-stopped
 
+  # Tests de bout en bout (make e2e) : l'image Alpine du service frontend ne peut pas faire
+  # tourner les navigateurs. Version de l'image = version de @playwright/test (package.json).
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    profiles: ["e2e"]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    environment:
+      HOME: /tmp
+      # Le navigateur voit le front et l'API aux mêmes URL que sur le poste (voir e2e/global-setup.ts)
+      E2E_FORWARD: ${FRONTEND_PORT:-5173}=frontend:5173,${HTTP_PORT:-8080}=nginx:80
+      E2E_BASE_URL: http://localhost:${FRONTEND_PORT:-5173}
+    volumes:
+      - ./frontend:/app
+    ipc: host
+    depends_on:
+      - frontend
+      - nginx
+    command: ["npx", "playwright", "test"]
+
   worker:
     build:
       context: ./docker/php

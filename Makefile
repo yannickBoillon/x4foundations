@@ -51,7 +51,16 @@ cs-fix: ## Corrige le style (PHP-CS-Fixer)
 
 qa: phpstan cs ## PHPStan + vérification du style
 
+test: ## Lance les tests PHPUnit (base dédiée fleet_api_test ; ex: make test c="tests/Catalog")
+	$(PHP) bin/phpunit $(c)
+
+test-front: ## Tests de composants du front (Vitest)
+	$(DC) exec frontend npx vitest run
+
+e2e: ## Tests de bout en bout du front (Playwright, Chromium), stack démarrée (ex: make e2e c="--headed")
+	$(DC) run --rm playwright npx playwright test $(c)
+
 health: ## Vérifie PostgreSQL, Elasticsearch et RabbitMQ
 	@curl -s http://localhost:$${HTTP_PORT:-8080}/health; echo
 
-.PHONY: help build up down logs sh console composer npm migration migrate phpstan cs cs-fix qa health
+.PHONY: help build up down logs sh console composer npm migration migrate phpstan cs cs-fix qa test test-front e2e health

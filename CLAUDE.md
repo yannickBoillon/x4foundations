@@ -72,16 +72,19 @@ docker compose exec frontend npm run lint
 docker compose exec frontend npm run build   # tsc -b (vérification des types) + build Vite
 ```
 
-### Tests : à mettre en place
-PHPUnit (+ ApiTestCase, Foundry), Vitest + Testing Library et Playwright ne sont **pas
-encore installés**. Tant qu'ils ne le sont pas, les agents vérifient le comportement en
-appelant l'API (`curl` sur http://localhost:8080) et signalent les tests à écrire. Commandes
-prévues une fois installés :
+### Tests
+- **Back** : PHPUnit + `ApiPlatform\Test\ApiTestCase` + Foundry, dans `tests/<Module>/{Functional,Unit}/`.
+  Base dédiée `fleet_api_test`, remise à zéro par Foundry ; le bootstrap refuse de tourner
+  hors `APP_ENV=test` (protection de la base de dev). Base commune : `tests/Api/ApiTestCase.php`
+  (`anonymousClient()`, `clientWithRoles()`, `clientFor()`), factories dans `tests/<Module>/Factory/`.
+- **Front** : Vitest + Testing Library (`src/**/*.test.tsx`, helper `src/test/render.tsx`) ;
+  Playwright dans `frontend/e2e/`, exécuté par le service Docker `playwright` (profil `e2e`),
+  car Chromium ne tourne pas dans l'image Alpine du front.
 
 ```bash
-docker compose exec php bin/phpunit [chemin]
-docker compose exec frontend npx vitest run
-docker compose exec frontend npx playwright test
+make test                  # PHPUnit (ex: make test c="tests/Catalog")
+make test-front            # Vitest
+make e2e                   # Playwright, stack démarrée (ex: make e2e c="--grep races")
 ```
 
 ## Conventions back : DDD simplifié, un module par domaine
@@ -139,7 +142,7 @@ frontend/src/
 
 ## Définition de « terminé »
 - Critères d'acceptation de la story tous validés par QA.
-- `make qa` (PHPStan + CS Fixer), lint et build front au vert ; PHPUnit, Vitest et
-  Playwright au vert dès qu'ils sont installés.
+- `make qa` (PHPStan + CS Fixer), `make test`, lint, build, `make test-front` et
+  `make e2e` au vert.
 - Aucun « Bloquant » ouvert côté reviewer.
 - Commit et push uniquement après l'accord de l'utilisateur.

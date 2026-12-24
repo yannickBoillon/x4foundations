@@ -14,3 +14,10 @@ framework:
 
         # routing:
         #     'App\Message\YourMessage': async
+
+# Tests : aucun message n'est envoyé à RabbitMQ, ils restent en mémoire (inspectables).
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
