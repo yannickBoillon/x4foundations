@@ -235,29 +235,32 @@ La **taille** (`XS` à `XL`) n'est pas une table : c'est une énumération PHP
   en dépend.
 - **Permissions** : aucune table, elles sont définies dans `security.yaml`.
 - **Organisation du code** : un module `src/Catalog/` qui respecte le DDD
-  simplifié du module `src/User/` (voir section 5).
+  simplifié décrit dans CLAUDE.md, avec `Race` comme modèle (voir section 5).
 
 ## 5. Organisation du code : DDD simplifié
 
-Le module `src/Catalog/` reprend exactement les conventions de `src/User/` :
+Le module `src/Catalog/` suit les conventions communes de CLAUDE.md, avec
+`Race` comme ressource de référence :
 
 ```
 src/Catalog/
-├── Entity/          Entités Doctrine (Ware, ShipModel, Weapon, Price…) et énumérations
+├── Entity/          Entités Doctrine + #[ApiResource] (Ware, ShipModel, Weapon, Price…) et énumérations
 ├── Repository/      Un dépôt par racine : save(), get() qui lève une exception métier
 ├── Service/         Cas d'usage partagés entre l'API et la console
 ├── Exception/       Exceptions métier (ShipModelNotFound, PriceOverlap…)
 ├── Api/
-│   ├── Resource/    Représentations HTTP (DTO) avec #[ApiResource] et fromEntity()
 │   ├── Input/       DTO d'entrée validés (CreateShipModelInput…)
-│   └── State/       Providers (lecture) et Processors (écriture)
+│   └── State/       Un Processor par ressource (écriture)
 └── Console/         Commandes app:catalog:* si besoin
 ```
 
-Règles reprises de `User` :
+Règles :
 
-- **Les entités ne sont jamais exposées directement** : l'API passe par des
-  ressources (`ShipModelResource::fromEntity()`), comme `UserResource`.
+- **Lecture : l'entité porte `#[ApiResource]`** et est lue par le provider
+  Doctrine d'API Platform (pagination, tri, filtres). Seuls les champs du groupe
+  `<ressource>:read` (ex. `ship_model:read`) sont sérialisés : jamais de donnée
+  sensible. Pas de classe `Api/Resource` ni de provider maison, sauf besoin
+  particulier (ex. prix courant calculé).
 - **Entités riches** : propriétés privées, constructeurs nommés
   (`ShipModel::create(...)`) et méthodes métier (`addSlot()`,
   `changePrice()`…) qui protègent les règles du domaine, plutôt que des setters.
@@ -265,17 +268,16 @@ Règles reprises de `User` :
   qui dépasse une entité (ex. : fermer le prix courant et ouvrir le nouveau).
 - **Écriture via un Processor par ressource** (ex. `RaceProcessor`), qui
   aiguille selon l'opération (`Post`, `Patch`, `Delete`…), reçoit le DTO `Input`
-  et appelle le service. Différence assumée avec `User`, qui a un processor par
-  opération. Pas de processor générique : chaque opération appelle une méthode
+  et appelle le service ou l'entité. Pas de processor générique : chaque opération appelle une méthode
   métier précise.
 - **Exceptions métier** déclarées dans `exception_to_status` d'API Platform
   (404, 409…).
 - **Sécurité dans les opérations** `#[ApiResource]`, mais avec des permissions
   (`is_granted('ROLE_PERMISSION_SHIP_MODEL_WRITE')`) au lieu de rôles.
 
-Configuration à ajouter : mapping Doctrine `Catalog` dans
-`config/packages/doctrine.yaml` et chemin `src/Catalog/Api/Resource` dans
-`config/packages/api_platform.yaml`, comme pour `User`.
+Configuration déjà en place : mapping Doctrine `Catalog` dans
+`config/packages/doctrine.yaml` et chemin `src/Catalog/Entity` dans
+`config/packages/api_platform.yaml`.
 
 Pour les sous-types (`Engine`, `Weapon`…), les ressources d'API restent par
 type (`/api/engines`, `/api/weapons`…), chacune avec ses champs spécifiques.
